@@ -1,0 +1,4 @@
+# 本项目不依赖第三方 PyPI 包。
+# `aha_browser_use`（bu 平面）由运行环境提供，在 Agent 浏览器单元格内直接可用。
+# 如需以模块方式导入，配合 pyproject.toml 做可编辑安装即可：
+#   pip install -e .

@@ -1,0 +1,106 @@
+"""命令行入口。
+
+在 Agent 浏览器单元格内运行，bu 平面由环境提供。子命令对应标准流程里的一步：
+
+    open      打开资源详情页并读正文
+    read      打开编辑页，读回现有字段与正文
+    inject    把草稿文件写回编辑器，读回结构与一致性校验
+    submit    在当前编辑页点击提交
+    verify    回详情页核对正文渲染结构
+    download  复用会话下载安装包 / 附件
+
+示例：
+    python -m minebbs_automation.cli read  "https://<site>/resources/<slug.id>/edit"
+    python -m minebbs_automation.cli inject "<url>/edit" draft.html
+    python -m minebbs_automation.cli submit "<url>/edit"
+    python -m minebbs_automation.cli verify
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from .client import MineBBSClient
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="minebbs-automation",
+        description="在 Agent 浏览器会话里操作 MineBBS 资源站的命令行封装。",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_open = sub.add_parser("open", help="打开资源详情页并读正文")
+    p_open.add_argument("url", help="资源详情页地址")
+
+    p_read = sub.add_parser("read", help="读回编辑页现有字段与正文")
+    p_read.add_argument("url", help="资源编辑页地址")
+
+    p_inject = sub.add_parser("inject", help="注入草稿并校验两层一致性")
+    p_inject.add_argument("url", help="资源编辑页地址")
+    p_inject.add_argument("draft_file", help="本地 HTML 草稿文件路径")
+
+    p_submit = sub.add_parser("submit", help="在编辑页点击提交")
+    p_submit.add_argument("url", help="资源编辑页地址")
+
+    sub.add_parser("verify", help="回详情页核对正文渲染结构")
+
+    p_dl = sub.add_parser("download", help="复用会话下载资源 / 附件")
+    p_dl.add_argument("url", help="下载入口或附件直链")
+    p_dl.add_argument("filename", help="保存文件名")
+
+    return parser
+
+
+def _print(payload: object) -> None:
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _build_parser().parse_args(argv)
+
+    # bu 由运行环境提供，延迟导入便于在非 Agent 环境做语法检查。
+    import aha_browser_use as bu  # type: ignore
+
+    client = MineBBSClient(bu)
+
+    if args.command == "open":
+        _print({"text": client.open_page(args.url)})
+        return 0
+
+    if args.command == "read":
+        snap = client.read_form(args.url)
+        _print({
+            "title": snap.title,
+            "tag": snap.tag,
+            "price": snap.price,
+            "html": snap.html,
+        })
+        return 0
+
+    if args.command == "inject":
+        draft = Path(args.draft_file).read_text(encoding="utf-8")
+        _print(client.inject_draft(args.url, draft))
+        return 0
+
+    if args.command == "submit":
+        client.open_page(args.url)
+        _print({"status": client.submit()})
+        return 0
+
+    if args.command == "verify":
+        _print(client.verify())
+        return 0
+
+    if args.command == "download":
+        _print(client.download(args.url, args.filename))
+        return 0
+
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

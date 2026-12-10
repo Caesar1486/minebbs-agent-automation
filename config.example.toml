@@ -1,0 +1,16 @@
+# 复制为 config.toml 后填入你自己的资源信息；占位符不要留在提交里。
+
+# 站点前缀，不含末尾斜杠
+site_base = "https://<site>"
+
+# 资源标识，形如 <slug.id>
+resource_slug = "<slug.id>"
+
+# 本地 HTML 草稿文件
+draft_file = "draft.html"
+
+# 下载保存文件名
+download_filename = "resource.zip"
+
+# 页面等待超时（秒）
+wait_timeout = 8

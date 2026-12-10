@@ -8,12 +8,20 @@ cookies*
 token*
 *.key
 
+# 本地配置（保留 example 模板）
+config.toml
+
 # 运行时备份与临时文件
 *.bak
 *.tmp
 .tmp*/
 __pycache__/
 *.py[cod]
+
+# 打包产物
+build/
+dist/
+*.egg-info/
 
 # 本地截图与私有产物
 shots/

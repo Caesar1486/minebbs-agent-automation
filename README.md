@@ -1,110 +1,89 @@
 # MineBBS Agent Automation
 
-面向 AI Agent 浏览器自动化的一套操作 MineBBS 资源站指南与可复用片段：打开资源页、读取现有简介、把草稿注入富文本编辑器、读回校验、提交进复审、下载安装包、查看站内私信与审核回复。
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![python: >=3.10](https://img.shields.io/badge/python-%3E%3D3.10-green.svg)](pyproject.toml)
 
----
+在 AI Agent 浏览器会话里操作 MineBBS 资源站的封装与指南：打开资源页、读回现有简介、把草稿注入富文本编辑器、校验一致性、提交进复审、下载安装包、查看站内私信与审核回复。浏览器动作统一走 bu 平面（`aha_browser_use`）。
 
-## 1. 这个项目能做什么
+## 特性
 
-- 在已登录的浏览器会话里打开资源详情页 / 编辑页。
-- 读取现有正文描述，作为改写依据，不臆造功能与默认值。
-- 把整理好的 HTML 草稿写回编辑器的可见层与隐藏字段，并做一致性校验。
-- 定位表单提交按钮，提交后回到详情页核对渲染结构。
-- 下载资源安装包、读取站内私信 / 提醒页里的审核意见。
+- 公共浏览器会话收敛成一个客户端，导航、读表单、注入、校验、提交、下载各成一步。
+- CLI 子命令对应标准流程，可直接在 Agent 单元格里按步调用，也能串成一条链跑完。
+- 编辑器两层（可见层 + 隐藏字段）同步、读回比对，避免提交内容落空。
+- 踩坑点按「现象 → 原因 → 处理」归档，见 [docs/troubleshooting.md](docs/troubleshooting.md)。
 
-## 2. 前置条件
+## 前置条件
 
-- 运行环境提供 **bu 浏览器平面**（`aha_browser_use`），会话已通过站点的反爬验证。
-- 本人已经在浏览器里登录过站点；首次登录或遇到验证码时走「登录接管」流程（见 [§6](#6-登录与接管遇登录墙--验证码)）。
-- 能用一段在 Agent 浏览器单元格内执行的 Python 代码调用 `bu` 接口。
+- 运行环境提供 bu 浏览器平面，会话已通过站点反爬验证。
+- 本人已在浏览器里登录过站点；首次登录或遇到验证码时走登录接管流程（见下文「登录与接管」）。
+- Python 3.10 及以上。
 
-> 桌面控制（cu）平面在部分运行镜像里被裁剪或后端未挂载，本项目不依赖它。相关坑点见 [docs/troubleshooting.md](docs/troubleshooting.md)。
+## 安装
 
-## 3. 快速开始
+本项目不依赖第三方 PyPI 包，`aha_browser_use` 由环境提供。需要以模块方式导入时，做一次可编辑安装：
 
-1. 把仓库链接交给 Agent，先读完 README 与 `examples/` 下的片段。
-2. 在浏览器单元格里 `import aha_browser_use as bu`。
-3. 按 `examples/` 的编号顺序执行：开页 → 读编辑表单 → 注入草稿 → 校验 → 提交 → 回读详情页。
-4. 每一步先观察再动作：导航后等页面稳定，读回字段确认内容与结构符合预期，再点提交。
-
-最小可用骨架：
-
-```python
-import aha_browser_use as bu
-
-bu.navigate("https://<site>/resources/<slug.id>/")
-bu.wait_for_load(timeout=8)
-print(bu.get_page_text(max_chars=500))
+```bash
+pip install -e .
 ```
 
-## 4. 核心约定
+之后即可用命令行入口 `minebbs-automation`，或 `python -m minebbs_automation.cli`。
 
-### 4.1 编辑器有两层，必须同步
+## 快速开始
+
+1. 复制 `config.example.toml` 为 `config.toml`，填入站点前缀与资源标识。
+2. 按顺序调用子命令：开页 → 读表单 → 注入草稿 → 提交 → 核对。
+3. 每步先观察再动作：导航后等页面稳定，读回字段确认内容与结构符合预期，再点提交。
+
+```bash
+# 打开详情页，读正文
+minebbs-automation open "https://<site>/resources/<slug.id>/"
+
+# 读回编辑页现有字段与正文
+minebbs-automation read "https://<site>/resources/<slug.id>/edit"
+
+# 注入本地草稿，读回结构与两层一致性
+minebbs-automation inject "https://<site>/resources/<slug.id>/edit" draft.html
+
+# 提交并回详情页核对
+minebbs-automation submit "https://<site>/resources/<slug.id>/edit"
+minebbs-automation verify
+```
+
+## 命令参考
+
+| 子命令 | 作用 | 参数 |
+| --- | --- | --- |
+| `open` | 打开详情页并读正文 | `url` |
+| `read` | 读回编辑页标题 / 副标题 / 价格 / 正文 | `url` |
+| `inject` | 草稿写回编辑器，读回小节、列表、代码块数量与一致性 | `url`, `draft_file` |
+| `submit` | 在编辑页定位提交按钮并点击 | `url` |
+| `verify` | 回详情页核对正文渲染结构 | 无 |
+| `download` | 复用会话下载安装包 / 附件 | `url`, `filename` |
+
+`inject` 返回里的 `same` 表示可见层与隐藏字段内容一致；`title / tag / price` 用于确认其余字段未被改动。
+
+## 核心约定
+
+### 编辑器有两层，必须同步
 
 资源简介用的是富文本编辑器（Froala 类）：
 
-- 可见层：`.fr-element`（用户看到的那一块）。
-- 隐藏字段：`textarea[name="description_html"]`（真正随表单提交的内容）。
+- 可见层：`.fr-element`，用户看到的那一块。
+- 隐藏字段：`textarea[name="description_html"]`，真正随表单提交的内容。
 
-注入草稿时两层都要写，派发 `input` 事件、失焦，再读回比对两者是否一致。只改可见层会导致提交内容落空。
+注入草稿时两层都要写，派发 `input` 事件、失焦，再读回比对。只改可见层会导致提交内容落空。
 
-### 4.2 字段与按钮
+### 浏览器侧脚本只能同步取值
 
-- 标题：`input[name="title"]`
-- 副标题：`input[name="tag_line"]`
-- 价格：`input[name="mjrcp_price"]`
-- 正文：`textarea[name="description_html"]`
-- 提交按钮：表单内 `button[type="submit"]`，文案通常为「提交」；按文案在当前表单内定位，不要写死坐标。
+`bu.js()` 只返回同步结果，不要在注入脚本里用 `Promise.then`、`async/await` 或异步 `fetch`；拿不到的结果拆成多次同步调用。
 
-### 4.3 JS 只能同步取值
+### HTML 注入用占位符拼接
 
-浏览器侧的 `bu.js()` 只返回同步结果，不要在注入脚本里用 `Promise.then`、`async/await` 或异步 `fetch`。拿不到的结果拆成多次同步调用。
+整段 HTML 先经 `json.dumps` 转义再插进脚本，避免 f-string 大括号与 HTML 转义冲突。具体实现见 [`src/minebbs_automation/client.py`](src/minebbs_automation/client.py)。
 
-### 4.4 HTML 注入用占位符拼接
+## 登录与接管（遇登录墙 / 验证码）
 
-整段 HTML 先经 `json.dumps` 转义再插进脚本，避免 f-string 大括号与 HTML 转义冲突：
-
-```python
-import json
-
-script = """(() => {
-  const el = document.querySelectorAll('.fr-element')[0];
-  const ta = document.querySelector('textarea[name=description_html]');
-  el.innerHTML = __HTML__;
-  ta.value = __HTML__;
-  el.dispatchEvent(new Event('input', { bubbles: true }));
-  el.blur();
-  return JSON.stringify({ same: el.innerHTML === ta.value });
-})()"""
-
-bu.js(script.replace("__HTML__", json.dumps(draft_html)))
-```
-
-## 5. 标准操作流程
-
-### 5.1 打开资源页并读取
-
-见 [`examples/01_open_page.py`](examples/01_open_page.py)。导航后先 `wait_for_load`，再用 `get_page_text` 或 `extract_content` 读正文，不靠截图 OCR 认事实。
-
-### 5.2 读取编辑页现有简介
-
-见 [`examples/03_read_edit_form.py`](examples/03_read_edit_form.py)。先把标题、副标题、价格、现有正文读回来确认当前值；改写只动正文，标题 / 副标题 / 价格 / 标签保持原样。
-
-### 5.3 注入草稿并校验
-
-见 [`examples/04_inject_draft.py`](examples/04_inject_draft.py)。写回两层后读回：长度、小节数、列表 / 代码块数量、两层一致性，以及标题 / 副标题 / 价格未被改动。
-
-### 5.4 提交并核对
-
-见 [`examples/05_submit_verify.py`](examples/05_submit_verify.py)。点提交后等待跳回资源详情页，核对正文小节与列表渲染正常。提交后提示「内容正在审核中，当前仅自己可见」属于正常状态，不是失败。
-
-### 5.5 下载安装包 / 读私信
-
-见 [`examples/06_download_asset.py`](examples/06_download_asset.py)。下载复用当前登录会话；附件直链在无会话时可能返回 403，属正常限制。
-
-## 6. 登录与接管（遇登录墙 / 验证码）
-
-判断标准：只有当目标内容确实被登录、验证码或身份校验拦住时才算阻塞；页面内容仍可读就属于被动状态，继续操作即可。
+只有当目标内容确实被登录、验证码或身份校验拦住时才算阻塞；页面内容仍可读就属于被动状态，继续操作即可。
 
 阻塞时按顺序处理：
 
@@ -112,29 +91,33 @@ bu.js(script.replace("__HTML__", json.dumps(draft_html)))
 2. 调用接管动作（浏览器控制类交接），把页面交给本人完成登录或验证码。
 3. 控制权交还后，用全新的观察重新读页面，确认阻塞已消失，再继续后续步骤。
 
-## 7. 约定与边界
-
-- 示例里的地址、ID、文案都是占位符，落地时替换成你自己的资源。
-- 本地备份、私有配置、截图与临时文件已在 `.gitignore` 忽略，不纳入版本管理。
-- 涉及外部写入（提交、发布、改权限、发消息）前，先确认目标与范围。
-
-## 8. 目录结构
+## 目录结构
 
 ```
 minebbs-agent-automation/
 ├── README.md
 ├── LICENSE
-├── .gitignore
+├── pyproject.toml
+├── requirements.txt
+├── config.example.toml
+├── src/minebbs_automation/
+│   ├── __init__.py
+│   ├── client.py      # 浏览器会话封装
+│   └── cli.py          # 子命令入口
 ├── examples/
 │   ├── 01_open_page.py
-│   ├── 03_read_edit_form.py
-│   ├── 04_inject_draft.py
-│   ├── 05_submit_verify.py
-│   └── 06_download_asset.py
+│   ├── 02_read_form.py
+│   ├── 03_inject_draft.py
+│   ├── 04_submit_verify.py
+│   └── 05_download_asset.py
 └── docs/
     └── troubleshooting.md
 ```
 
-## 9. License
+## 排查
+
+常见坑点（反爬拦截、会话失配、注入落空、同步取值限制、环境重置回滚、cu 平面不可用、403 等）见 [docs/troubleshooting.md](docs/troubleshooting.md)。
+
+## License
 
 MIT，见 [LICENSE](LICENSE)。署名与版权行填你自己的信息即可。
