@@ -46,7 +46,7 @@ pip install -e .
 
 ## 跑通前先检查
 
-先确认浏览器能正常访问站点，再跑后面的命令。
+完整分步上手见 [docs/getting-started.md](docs/getting-started.md)。先确认浏览器能正常访问站点，再跑后面的命令。
 
 **需要满足的状态**
 
@@ -172,6 +172,7 @@ minebbs-agent-automation/
 │   ├── 04_submit_verify.py
 │   └── 05_download_asset.py
 └── docs/
+    ├── getting-started.md   # 分步上手教程
     ├── environment.md       # 运行环境、平面边界与本镜像限制
     └── troubleshooting.md  # 现象 → 原因 → 处理
 ```
