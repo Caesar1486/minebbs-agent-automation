@@ -82,21 +82,22 @@ class FormSnapshot:
 class MineBBSClient:
     """对一个已登录 bu 会话的薄封装。"""
 
-    def __init__(self, bu: Any) -> None:
+    def __init__(self, bu: Any, timeout: int = 8) -> None:
         self._bu = bu
+        self._timeout = timeout
 
     # --- 导航与读取 ---
 
     def open_page(self, url: str) -> str:
         """打开资源详情页并等待稳定，返回页面纯文本前若干字。"""
         self._bu.navigate(url)
-        self._bu.wait_for_load(timeout=8)
+        self._bu.wait_for_load(timeout=self._timeout)
         return self._bu.get_page_text(max_chars=1000)
 
     def read_form(self, edit_url: str) -> FormSnapshot:
         """打开编辑页，读回标题 / 副标题 / 价格 / 现有正文。"""
         self._bu.navigate(edit_url)
-        self._bu.wait_for_load(timeout=8)
+        self._bu.wait_for_load(timeout=self._timeout)
         raw = self._bu.js(READ_FORM_SCRIPT)
         data = _loads(raw)
         return FormSnapshot(
@@ -111,7 +112,7 @@ class MineBBSClient:
     def inject_draft(self, edit_url: str, draft_html: str) -> dict[str, Any]:
         """把草稿写回编辑器两层，读回结构与一致性，返回校验结果。"""
         self._bu.navigate(edit_url)
-        self._bu.wait_for_load(timeout=8)
+        self._bu.wait_for_load(timeout=self._timeout)
         script = INJECT_SCRIPT.replace("__HTML__", json.dumps(draft_html))
         return _loads(self._bu.js(script))
 
@@ -123,7 +124,7 @@ class MineBBSClient:
 
     def verify(self) -> dict[str, Any]:
         """回到详情页后核对正文小节与列表渲染结构。"""
-        self._bu.wait_for_load(timeout=6)
+        self._bu.wait_for_load(timeout=self._timeout)
         return _loads(self._bu.js(VERIFY_SCRIPT))
 
     # --- 下载 ---

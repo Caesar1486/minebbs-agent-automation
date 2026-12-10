@@ -1,4 +1,5 @@
-# 复制为 config.toml 后填入你自己的资源信息；占位符不要留在提交里。
+# 复制为 config.toml 后填入你自己的资源信息；config.toml 已被 .gitignore 忽略。
+# CLI 缺省的地址、草稿路径、下载文件名都从这里取，命令行参数可覆盖。
 
 # 站点前缀，不含末尾斜杠
 site_base = "https://<site>"

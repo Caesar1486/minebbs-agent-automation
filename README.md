@@ -31,6 +31,7 @@
 - **浏览器平面**：所有网页动作走 bu 平面（`aha_browser_use`）。这个库由运行环境提供，不在公共包索引里，也不要自己去下载；在 Agent 浏览器单元格里直接导入即可。
 - **登录会话**：浏览器里已经登录过目标站点。遇到登录墙或验证码时不要在聊天里发纯文本请求，按下文「登录与接管」把页面交本人完成。
 - **产物落地**：草稿、下载的安装包、本地备份都放项目目录并纳入版本管理；运行时目录不保证持久，不要把关键文件放在易失层。
+- **配置文件**：站点前缀、资源标识、草稿路径、下载文件名、超时集中在 `config.toml`（模板 `config.example.toml`）；CLI 缺省读它，命令行参数可覆盖。`config.toml` 是本地文件，不入库。
 - **不支持的平面**：cu / mixed 桌面平面在当前 Linux 镜像被服务层挡下，不要按桌面 RPA 思路写坐标脚本。完整证据链见 [docs/environment.md](docs/environment.md)。
 
 ## 安装
@@ -50,41 +51,39 @@ pip install -e .
 3. 每步先观察再动作：导航后等页面稳定，读回字段确认内容与结构符合预期，再点提交。
 
 ```bash
-# 打开详情页，读正文
-minebbs-automation open "https://<site>/resources/<slug.id>/"
-
-# 读回编辑页现有字段与正文
-minebbs-automation read "https://<site>/resources/<slug.id>/edit"
-
-# 注入本地草稿，读回结构与两层一致性
-minebbs-automation inject "https://<site>/resources/<slug.id>/edit" draft.html
-
-# 提交并回详情页核对
-minebbs-automation submit "https://<site>/resources/<slug.id>/edit"
+# 配置写进 config.toml 后，不传地址时自动取配置派生地址
+minebbs-automation open
+minebbs-automation read
+minebbs-automation inject --draft-file draft.html
+minebbs-automation submit
 minebbs-automation verify
 ```
+
+需要覆盖时，把地址作为位置参数传入即可。
 
 一条命令跑完整条链（默认只到注入校验，确认无误后再加 `--confirm-submit` 才会提交）：
 
 ```bash
 # 只到注入校验，回显两层一致性与结构统计
-minebbs-automation chain "https://<site>/resources/<slug.id>/edit" --draft-file draft.html
+minebbs-automation chain --draft-file draft.html
 
 # 确认无误后真正提交进复审，并回详情页核对
-minebbs-automation chain "https://<site>/resources/<slug.id>/edit" --draft-file draft.html --confirm-submit
+minebbs-automation chain --draft-file draft.html --confirm-submit
 ```
 
 ## 命令参考
 
-| 子命令 | 作用 | 参数 |
+| 子命令 | 作用 | 参数（均可选，缺省取配置） |
 | --- | --- | --- |
 | `open` | 打开详情页并读正文 | `url` |
 | `read` | 读回编辑页标题 / 副标题 / 价格 / 正文 | `url` |
-| `inject` | 草稿写回编辑器，读回小节、列表、代码块数量与一致性 | `url`, `draft_file` |
+| `inject` | 草稿写回编辑器，读回小节、列表、代码块数量与一致性 | `url`, `--draft-file` |
 | `submit` | 在编辑页定位提交按钮并点击 | `url` |
 | `verify` | 回详情页核对正文渲染结构 | 无 |
 | `download` | 复用会话下载安装包 / 附件 | `url`, `filename` |
 | `chain` | 一键串联：开页 → 读表单 → 注入校验 → 提交核对 | `edit_url`, `--draft-file`, `--confirm-submit` |
+
+除 `--confirm-submit` 外，地址、草稿路径、下载文件名不传时都回退到 `config.toml`；位置参数可覆盖对应配置。`--config` 可指定其他配置文件路径。
 
 `inject` 返回里的 `same` 表示可见层与隐藏字段内容一致；`title / tag / price` 用于确认其余字段未被改动。
 
@@ -129,6 +128,7 @@ minebbs-agent-automation/
 ├── src/minebbs_automation/
 │   ├── __init__.py
 │   ├── client.py      # 浏览器会话封装
+│   ├── config.py      # config.toml 加载与地址派生
 │   └── cli.py          # 子命令入口
 ├── examples/
 │   ├── 01_open_page.py

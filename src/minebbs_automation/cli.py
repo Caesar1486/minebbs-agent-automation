@@ -10,11 +10,14 @@
     download  复用会话下载安装包 / 附件
     chain     一键串联：开页 → 读表单 → 注入校验 →（可选）提交核对
 
+配置默认读当前目录 ``config.toml``，可用 ``--config`` 指定。缺省的地址、草稿路径、
+下载文件名都回退到配置，命令行参数可以覆盖。
+
 示例：
-    python -m minebbs_automation.cli read  "https://<site>/resources/<slug.id>/edit"
-    python -m minebbs_automation.cli inject "<url>/edit" draft.html
-    python -m minebbs_automation.cli submit "<url>/edit"
-    python -m minebbs_automation.cli verify
+    python -m minebbs_automation.cli read
+    python -m minebbs_automation.cli inject --draft-file draft.html
+    python -m minebbs_automation.cli submit
+    python -m minebbs_automation.cli chain --draft-file draft.html --confirm-submit
 """
 
 from __future__ import annotations
@@ -25,6 +28,7 @@ import sys
 from pathlib import Path
 
 from .client import MineBBSClient
+from .config import load_config
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -32,32 +36,36 @@ def _build_parser() -> argparse.ArgumentParser:
         prog="minebbs-automation",
         description="在 Agent 浏览器会话里操作 MineBBS 资源站的命令行封装。",
     )
+    parser.add_argument(
+        "--config",
+        help="配置文件路径，默认当前目录下的 config.toml",
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_open = sub.add_parser("open", help="打开资源详情页并读正文")
-    p_open.add_argument("url", help="资源详情页地址")
+    p_open.add_argument("url", nargs="?", help="资源详情页地址；缺省取配置派生地址")
 
     p_read = sub.add_parser("read", help="读回编辑页现有字段与正文")
-    p_read.add_argument("url", help="资源编辑页地址")
+    p_read.add_argument("url", nargs="?", help="资源编辑页地址；缺省取配置派生地址")
 
     p_inject = sub.add_parser("inject", help="注入草稿并校验两层一致性")
-    p_inject.add_argument("url", help="资源编辑页地址")
-    p_inject.add_argument("draft_file", help="本地 HTML 草稿文件路径")
+    p_inject.add_argument("url", nargs="?", help="资源编辑页地址；缺省取配置派生地址")
+    p_inject.add_argument("--draft-file", help="本地 HTML 草稿文件路径；缺省取配置")
 
     p_submit = sub.add_parser("submit", help="在编辑页点击提交")
-    p_submit.add_argument("url", help="资源编辑页地址")
+    p_submit.add_argument("url", nargs="?", help="资源编辑页地址；缺省取配置派生地址")
 
     sub.add_parser("verify", help="回详情页核对正文渲染结构")
 
     p_dl = sub.add_parser("download", help="复用会话下载资源 / 附件")
-    p_dl.add_argument("url", help="下载入口或附件直链")
-    p_dl.add_argument("filename", help="保存文件名")
+    p_dl.add_argument("url", nargs="?", help="下载入口或附件直链；缺省取配置派生地址")
+    p_dl.add_argument("filename", nargs="?", help="保存文件名；缺省取配置")
 
     p_chain = sub.add_parser(
         "chain", help="一键串联：开页 → 读表单 → 注入校验 →（可选）提交核对"
     )
-    p_chain.add_argument("edit_url", help="资源编辑页地址")
-    p_chain.add_argument("--draft-file", help="本地 HTML 草稿文件路径")
+    p_chain.add_argument("edit_url", nargs="?", help="资源编辑页地址；缺省取配置派生地址")
+    p_chain.add_argument("--draft-file", help="本地 HTML 草稿文件路径；缺省取配置")
     p_chain.add_argument(
         "--confirm-submit",
         action="store_true",
@@ -73,33 +81,37 @@ def _print(payload: object) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
+    cfg = load_config(args.config)
 
     # bu 由运行环境提供，延迟导入便于在非 Agent 环境做语法检查。
     import aha_browser_use as bu  # type: ignore
 
-    client = MineBBSClient(bu)
+    client = MineBBSClient(bu, timeout=cfg.wait_timeout)
 
     if args.command == "open":
-        _print({"text": client.open_page(args.url)})
+        _print({"text": client.open_page(args.url or cfg.detail_url)})
         return 0
 
     if args.command == "read":
-        snap = client.read_form(args.url)
-        _print({
-            "title": snap.title,
-            "tag": snap.tag,
-            "price": snap.price,
-            "html": snap.html,
-        })
+        snap = client.read_form(args.url or cfg.edit_url)
+        _print(
+            {
+                "title": snap.title,
+                "tag": snap.tag,
+                "price": snap.price,
+                "html": snap.html,
+            }
+        )
         return 0
 
     if args.command == "inject":
-        draft = Path(args.draft_file).read_text(encoding="utf-8")
-        _print(client.inject_draft(args.url, draft))
+        draft_path = args.draft_file or cfg.draft_file
+        draft = Path(draft_path).read_text(encoding="utf-8")
+        _print(client.inject_draft(args.url or cfg.edit_url, draft))
         return 0
 
     if args.command == "submit":
-        client.open_page(args.url)
+        client.open_page(args.url or cfg.edit_url)
         _print({"status": client.submit()})
         return 0
 
@@ -108,12 +120,18 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "download":
-        _print(client.download(args.url, args.filename))
+        _print(
+            client.download(
+                args.url or cfg.download_url,
+                args.filename or cfg.download_filename,
+            )
+        )
         return 0
 
     if args.command == "chain":
-        client.open_page(args.edit_url)
-        snap = client.read_form(args.edit_url)
+        edit_url = args.edit_url or cfg.edit_url
+        client.open_page(edit_url)
+        snap = client.read_form(edit_url)
         report: dict[str, object] = {
             "before": {
                 "title": snap.title,
@@ -122,9 +140,10 @@ def main(argv: list[str] | None = None) -> int:
                 "html_len": len(snap.html),
             },
         }
-        if args.draft_file:
-            draft = Path(args.draft_file).read_text(encoding="utf-8")
-            report["inject"] = client.inject_draft(args.edit_url, draft)
+        draft_path = args.draft_file or cfg.draft_file
+        if draft_path:
+            draft = Path(draft_path).read_text(encoding="utf-8")
+            report["inject"] = client.inject_draft(edit_url, draft)
         if args.confirm_submit:
             report["submit"] = client.submit()
             report["verify"] = client.verify()
