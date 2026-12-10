@@ -1,4 +1,4 @@
-# 凭据与会话（绝不提交）
+# 凭据与会话
 .env
 .env.*
 credentials*

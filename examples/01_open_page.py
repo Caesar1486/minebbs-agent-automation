@@ -1,7 +1,7 @@
 """01 打开资源详情页并读取正文。
 
 运行环境：Agent 浏览器单元格，bu 平面可用。
-把 RESOURCE_URL 换成你自己的资源页地址；不要在代码里写账号或凭据。
+把 RESOURCE_URL 换成你自己的资源页地址。
 """
 
 import aha_browser_use as bu
