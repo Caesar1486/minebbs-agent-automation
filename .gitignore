@@ -1,0 +1,27 @@
+# 凭据与会话（绝不提交）
+.env
+.env.*
+credentials*
+cookies*
+*.session
+*.cookie
+token*
+*.key
+
+# 运行时备份与临时文件
+*.bak
+*.tmp
+.tmp*/
+__pycache__/
+*.py[cod]
+
+# 本地截图与私有产物
+shots/
+*.png
+*.jpg
+*.jpeg
+
+# 编辑器 / 系统
+.DS_Store
+.idea/
+.vscode/
