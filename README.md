@@ -12,11 +12,26 @@
 - 编辑器两层（可见层 + 隐藏字段）同步、读回比对，避免提交内容落空。
 - 踩坑点按「现象 → 原因 → 处理」归档，见 [docs/troubleshooting.md](docs/troubleshooting.md)。
 
-## 前置条件
+## 运行环境与依赖
 
-- 运行环境提供 bu 浏览器平面，会话已通过站点反爬验证。
-- 本人已在浏览器里登录过站点；首次登录或遇到验证码时走登录接管流程（见下文「登录与接管」）。
-- Python 3.10 及以上。
+### 一张表看清要准备什么
+
+| 项目 | 要求 | 由谁提供 | 要不要自己准备 |
+| --- | --- | --- | --- |
+| Python | 3.10 及以上 | 运行环境 | 环境已带，无需单独装 |
+| 浏览器平面（bu） | `aha_browser_use`，Agent 浏览器单元格内直接可用 | 运行环境 | 不来自 PyPI，环境自带 |
+| 第三方运行时依赖 | 无，只用 Python 标准库 | — | `pip install -e .` 只做可编辑安装，不拉外部包 |
+| 站点登录态 | 浏览器里已登录目标站点，会话通过反爬验证 | 本人接管完成 | 首次登录 / 验证码走下文「登录与接管」 |
+| 可写目录 | 草稿、下载包、备份写到项目目录 | 项目目录 | 本地 `config.toml` 不入库，见 `.gitignore` |
+| 桌面平面（cu） | 当前镜像不可用，项目不依赖 | — | 不要尝试，原因见 [docs/environment.md](docs/environment.md) |
+
+### 环境要求说明
+
+- **Python 版本**：3.10 及以上。代码只用标准库，不需要额外装运行时包。
+- **浏览器平面**：所有网页动作走 bu 平面（`aha_browser_use`）。这个库由运行环境提供，不在公共包索引里，也不要自己去下载；在 Agent 浏览器单元格里直接导入即可。
+- **登录会话**：浏览器里已经登录过目标站点。遇到登录墙或验证码时不要在聊天里发纯文本请求，按下文「登录与接管」把页面交本人完成。
+- **产物落地**：草稿、下载的安装包、本地备份都放项目目录并纳入版本管理；运行时目录不保证持久，不要把关键文件放在易失层。
+- **不支持的平面**：cu / mixed 桌面平面在当前 Linux 镜像被服务层挡下，不要按桌面 RPA 思路写坐标脚本。完整证据链见 [docs/environment.md](docs/environment.md)。
 
 ## 安装
 
@@ -49,6 +64,16 @@ minebbs-automation submit "https://<site>/resources/<slug.id>/edit"
 minebbs-automation verify
 ```
 
+一条命令跑完整条链（默认只到注入校验，确认无误后再加 `--confirm-submit` 才会提交）：
+
+```bash
+# 只到注入校验，回显两层一致性与结构统计
+minebbs-automation chain "https://<site>/resources/<slug.id>/edit" --draft-file draft.html
+
+# 确认无误后真正提交进复审，并回详情页核对
+minebbs-automation chain "https://<site>/resources/<slug.id>/edit" --draft-file draft.html --confirm-submit
+```
+
 ## 命令参考
 
 | 子命令 | 作用 | 参数 |
@@ -59,6 +84,7 @@ minebbs-automation verify
 | `submit` | 在编辑页定位提交按钮并点击 | `url` |
 | `verify` | 回详情页核对正文渲染结构 | 无 |
 | `download` | 复用会话下载安装包 / 附件 | `url`, `filename` |
+| `chain` | 一键串联：开页 → 读表单 → 注入校验 → 提交核对 | `edit_url`, `--draft-file`, `--confirm-submit` |
 
 `inject` 返回里的 `same` 表示可见层与隐藏字段内容一致；`title / tag / price` 用于确认其余字段未被改动。
 
@@ -111,13 +137,15 @@ minebbs-agent-automation/
 │   ├── 04_submit_verify.py
 │   └── 05_download_asset.py
 └── docs/
-    └── troubleshooting.md
+    ├── environment.md       # 运行环境、平面边界与本镜像限制
+    └── troubleshooting.md  # 现象 → 原因 → 处理
 ```
 
 ## 排查
 
-常见坑点（反爬拦截、会话失配、注入落空、同步取值限制、环境重置回滚、cu 平面不可用、403 等）见 [docs/troubleshooting.md](docs/troubleshooting.md)。
+- 环境边界、平面裁剪证据、和其他自动化环境的对照，见 [docs/environment.md](docs/environment.md)。
+- 反爬拦截、会话失配、注入落空、同步取值限制、环境重置回滚、附件 403 等具体现象与处理，见 [docs/troubleshooting.md](docs/troubleshooting.md)。
 
 ## License
 
-MIT，见 [LICENSE](LICENSE)。署名与版权行填你自己的信息即可。
+MIT，见 [LICENSE](LICENSE)。

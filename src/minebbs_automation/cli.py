@@ -8,6 +8,7 @@
     submit    在当前编辑页点击提交
     verify    回详情页核对正文渲染结构
     download  复用会话下载安装包 / 附件
+    chain     一键串联：开页 → 读表单 → 注入校验 →（可选）提交核对
 
 示例：
     python -m minebbs_automation.cli read  "https://<site>/resources/<slug.id>/edit"
@@ -51,6 +52,17 @@ def _build_parser() -> argparse.ArgumentParser:
     p_dl = sub.add_parser("download", help="复用会话下载资源 / 附件")
     p_dl.add_argument("url", help="下载入口或附件直链")
     p_dl.add_argument("filename", help="保存文件名")
+
+    p_chain = sub.add_parser(
+        "chain", help="一键串联：开页 → 读表单 → 注入校验 →（可选）提交核对"
+    )
+    p_chain.add_argument("edit_url", help="资源编辑页地址")
+    p_chain.add_argument("--draft-file", help="本地 HTML 草稿文件路径")
+    p_chain.add_argument(
+        "--confirm-submit",
+        action="store_true",
+        help="带上才会真正提交进复审；不带则只到注入校验",
+    )
 
     return parser
 
@@ -97,6 +109,28 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "download":
         _print(client.download(args.url, args.filename))
+        return 0
+
+    if args.command == "chain":
+        client.open_page(args.edit_url)
+        snap = client.read_form(args.edit_url)
+        report: dict[str, object] = {
+            "before": {
+                "title": snap.title,
+                "tag": snap.tag,
+                "price": snap.price,
+                "html_len": len(snap.html),
+            },
+        }
+        if args.draft_file:
+            draft = Path(args.draft_file).read_text(encoding="utf-8")
+            report["inject"] = client.inject_draft(args.edit_url, draft)
+        if args.confirm_submit:
+            report["submit"] = client.submit()
+            report["verify"] = client.verify()
+        else:
+            report["submit"] = "skipped（未带 --confirm-submit，未提交）"
+        _print(report)
         return 0
 
     return 1
