@@ -121,6 +121,7 @@ minebbs-automation chain --draft-file draft.html --confirm-submit
 ```
 minebbs-agent-automation/
 ├── README.md
+├── CONTRIBUTING.md
 ├── LICENSE
 ├── pyproject.toml
 ├── requirements.txt
@@ -145,6 +146,10 @@ minebbs-agent-automation/
 
 - 环境边界、平面裁剪证据、和其他自动化环境的对照，见 [docs/environment.md](docs/environment.md)。
 - 反爬拦截、会话失配、注入落空、同步取值限制、环境重置回滚、附件 403 等具体现象与处理，见 [docs/troubleshooting.md](docs/troubleshooting.md)。
+
+## 贡献
+
+参与改进前请看 [CONTRIBUTING.md](CONTRIBUTING.md)，里面有本地开发、自测和提交约定。
 
 ## License
 
