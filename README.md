@@ -103,6 +103,7 @@ minebbs-automation chain --draft-file draft.html --confirm-submit
 | `download` | 复用会话下载安装包 / 附件 | `url`, `filename` |
 | `chain` | 一键串联：开页 → 读表单 → 注入校验 → 提交核对 | `edit_url`, `--draft-file`, `--confirm-submit` |
 | `doctor` | 检查 Python 版本、bu 平面、配置完整性与会话附着状态 | 无 |
+| `translate` | 把当前页面常见英文界面文案汉化显示（不改表单值、不碰密码框） | 无 |
 
 除 `--confirm-submit` 外，地址、草稿路径、下载文件名不传时都回退到 `config.toml`；位置参数可覆盖对应配置。`--config` 可指定其他配置文件路径。
 
@@ -163,13 +164,15 @@ minebbs-agent-automation/
 │   ├── __init__.py
 │   ├── client.py      # 浏览器会话封装
 │   ├── config.py      # config.toml 加载与地址派生
+│   ├── translate.py   # 页面文本汉化辅助
 │   └── cli.py          # 子命令入口
 ├── examples/
 │   ├── 01_open_page.py
 │   ├── 02_read_form.py
 │   ├── 03_inject_draft.py
 │   ├── 04_submit_verify.py
-│   └── 05_download_asset.py
+│   ├── 05_download_asset.py
+│   └── 06_translate_page.py
 └── docs/
     ├── getting-started.md   # 分步上手教程
     ├── environment.md       # 运行环境、平面边界与本镜像限制

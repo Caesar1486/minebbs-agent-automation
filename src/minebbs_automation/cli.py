@@ -31,6 +31,7 @@ from typing import Any
 
 from .client import MineBBSClient
 from .config import load_config
+from .translate import apply_translation
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -76,6 +77,8 @@ def _build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("doctor", help="检查环境、配置与浏览器会话是否适配当前运行环境")
 
+    sub.add_parser("translate", help="把当前页面常见英文界面文案汉化显示（不改表单值）")
+
     return parser
 
 
@@ -120,6 +123,16 @@ def main(argv: list[str] | None = None) -> int:
             except Exception as exc:  # 会话附着失败时回读错误，不吞成空白
                 report["session"] = {"error": str(exc)}
         _print(report)
+        return 0
+
+    if args.command == "translate":
+        if bu is None:
+            print(
+                "bu 平面不可用：请在 Agent 浏览器会话内运行；当前环境缺少 aha_browser_use。",
+                file=sys.stderr,
+            )
+            return 3
+        _print(apply_translation(bu))
         return 0
 
     if missing:
