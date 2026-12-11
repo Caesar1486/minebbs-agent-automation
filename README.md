@@ -116,7 +116,7 @@ minebbs-automation chain --draft-file draft.html --confirm-submit
 - 可见层：`.fr-element`，用户看到的那一块。
 - 隐藏字段：`textarea[name="description_html"]`，真正随表单提交的内容。
 
-注入草稿时两层都要写，派发 `input` 事件、失焦，再读回比对。只改可见层会导致提交内容落空。
+注入草稿时两层都要写，派发 `input` 事件、失焦，再读回比对。只改可见层会导致提交内容落空。可见层 `innerHTML` 会被浏览器规范化，隐藏字段回写规范化后的结果再比对，避免草稿格式差异让 `same` 误报为不一致。
 
 ### 浏览器侧脚本只能同步取值
 

@@ -33,7 +33,7 @@ INJECT_SCRIPT = """(() => {
   const ta = document.querySelector('textarea[name=description_html]');
   if (!el || !ta) return JSON.stringify({ error: 'NO_EDITOR' });
   el.innerHTML = __HTML__;
-  ta.value = __HTML__;
+  ta.value = el.innerHTML;
   el.dispatchEvent(new Event('input', { bubbles: true }));
   el.blur();
   return JSON.stringify({
