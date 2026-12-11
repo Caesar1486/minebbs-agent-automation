@@ -137,6 +137,14 @@ class MineBBSClient:
         record = self._bu.download(url, filename=filename, timeout=30)
         return {"path": record.get("path"), "bytes": record.get("bytes")}
 
+    # --- 会话自检 ---
+
+    def session_status(self) -> dict[str, Any]:
+        """返回当前标签页与页面信息，用于判断会话是否附着正常。"""
+        tabs = self._bu.list_tabs()
+        info = self._bu.page_info()
+        return {"tabs": len(tabs), "url": info.get("url"), "title": info.get("title")}
+
 
 def _loads(value: Any) -> dict[str, Any]:
     """兼容 bu.js 返回 JSON 字符串或已解析对象。"""

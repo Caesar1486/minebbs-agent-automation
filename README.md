@@ -102,6 +102,7 @@ minebbs-automation chain --draft-file draft.html --confirm-submit
 | `verify` | 回详情页核对正文渲染结构 | 无 |
 | `download` | 复用会话下载安装包 / 附件 | `url`, `filename` |
 | `chain` | 一键串联：开页 → 读表单 → 注入校验 → 提交核对 | `edit_url`, `--draft-file`, `--confirm-submit` |
+| `doctor` | 检查 Python 版本、bu 平面、配置完整性与会话附着状态 | 无 |
 
 除 `--confirm-submit` 外，地址、草稿路径、下载文件名不传时都回退到 `config.toml`；位置参数可覆盖对应配置。`--config` 可指定其他配置文件路径。
 

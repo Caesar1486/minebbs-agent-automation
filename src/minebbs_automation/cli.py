@@ -24,8 +24,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import platform
 import sys
 from pathlib import Path
+from typing import Any
 
 from .client import MineBBSClient
 from .config import load_config
@@ -72,7 +74,18 @@ def _build_parser() -> argparse.ArgumentParser:
         help="带上才会真正提交进复审；不带则只到注入校验",
     )
 
+    sub.add_parser("doctor", help="检查环境、配置与浏览器会话是否适配当前运行环境")
+
     return parser
+
+
+def _load_bu() -> Any:
+    """延迟导入 bu 平面；不可用时返回 None，由调用方给出明确提示。"""
+    try:
+        import aha_browser_use as bu  # type: ignore
+        return bu
+    except ImportError:
+        return None
 
 
 def _print(payload: object) -> None:
@@ -82,8 +95,24 @@ def _print(payload: object) -> None:
 def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     cfg = load_config(args.config)
-
     missing = cfg.missing()
+
+    bu = _load_bu()
+
+    if args.command == "doctor":
+        report: dict[str, Any] = {
+            "python": platform.python_version(),
+            "bu": "available" if bu else "unavailable",
+            "config_missing": missing,
+        }
+        if bu is not None:
+            try:
+                report["session"] = MineBBSClient(bu, timeout=cfg.wait_timeout).session_status()
+            except Exception as exc:  # 会话附着失败时回读错误，不吞成空白
+                report["session"] = {"error": str(exc)}
+        _print(report)
+        return 0
+
     if missing:
         print(
             "配置不完整：缺少 " + "、".join(missing) + "，请在 config.toml 填写后再跑。",
@@ -91,8 +120,12 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
 
-    # bu 由运行环境提供，延迟导入便于在非 Agent 环境做语法检查。
-    import aha_browser_use as bu  # type: ignore
+    if bu is None:
+        print(
+            "bu 平面不可用：请在 Agent 浏览器会话内运行；当前环境缺少 aha_browser_use。",
+            file=sys.stderr,
+        )
+        return 3
 
     client = MineBBSClient(bu, timeout=cfg.wait_timeout)
 
