@@ -95,7 +95,7 @@ minebbs-automation chain --draft-file draft.html --confirm-submit
 
 | 子命令 | 作用 | 参数（均可选，缺省取配置） |
 | --- | --- | --- |
-| `open` | 打开详情页并读正文 | `url` |
+| `open` | 打开详情页并读正文，标注页面类型（normal / login / waf_challenge） | `url` |
 | `read` | 读回编辑页标题 / 副标题 / 价格 / 正文 | `url` |
 | `inject` | 草稿写回编辑器，读回小节、列表、代码块数量与一致性 | `url`, `--draft-file` |
 | `submit` | 在编辑页定位提交按钮并点击 | `url` |

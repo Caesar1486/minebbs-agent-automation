@@ -91,11 +91,22 @@ class MineBBSClient:
 
     # --- 导航与读取 ---
 
-    def open_page(self, url: str) -> str:
-        """打开资源详情页并等待稳定，返回页面纯文本前若干字。"""
+    @staticmethod
+    def _classify(text: str) -> str:
+        """按页面文本判断类型：waf_challenge / login / normal。"""
+        t = text or ""
+        if any(k in t for k in ("客户端异常", "合法用户", "正在被调试", "安全检测", "雷池")):
+            return "waf_challenge"
+        if any(k in t for k in ("登录", "验证码", "扫码")):
+            return "login"
+        return "normal"
+
+    def open_page(self, url: str) -> dict[str, Any]:
+        """打开资源详情页并等待稳定，返回正文与页面类型。"""
         self._bu.navigate(url)
         self._bu.wait_for_load(timeout=self._timeout)
-        return self._bu.get_page_text(max_chars=1000)
+        text = self._bu.get_page_text(max_chars=1000)
+        return {"text": text, "page_kind": self._classify(text)}
 
     def read_form(self, edit_url: str) -> FormSnapshot:
         """打开编辑页，读回标题 / 副标题 / 价格 / 现有正文。"""
@@ -134,7 +145,7 @@ class MineBBSClient:
 
     def download(self, url: str, filename: str) -> dict[str, Any]:
         """复用当前会话下载资源安装包或附件。"""
-        record = self._bu.download(url, filename=filename, timeout=30)
+        record = self._bu.download(url, filename=filename, timeout=30) or {}
         return {"path": record.get("path"), "bytes": record.get("bytes")}
 
     # --- 会话自检 ---

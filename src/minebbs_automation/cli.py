@@ -139,7 +139,7 @@ def main(argv: list[str] | None = None) -> int:
     client = MineBBSClient(bu, timeout=cfg.wait_timeout)
 
     if args.command == "open":
-        _print({"text": client.open_page(args.url or cfg.detail_url)})
+        _print(client.open_page(args.url or cfg.detail_url))
         return 0
 
     if args.command == "read":
