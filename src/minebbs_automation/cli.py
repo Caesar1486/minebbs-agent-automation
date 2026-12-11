@@ -88,6 +88,15 @@ def _load_bu() -> Any:
         return None
 
 
+def _read_draft(draft_path: str) -> str | None:
+    """读取草稿文件；缺失时打印明确提示并返回 None。"""
+    path = Path(draft_path)
+    if not path.exists():
+        print(f"草稿文件不存在：{draft_path}", file=sys.stderr)
+        return None
+    return path.read_text(encoding="utf-8")
+
+
 def _print(payload: object) -> None:
     print(json.dumps(payload, ensure_ascii=False, indent=2))
 
@@ -147,7 +156,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "inject":
         draft_path = args.draft_file or cfg.draft_file
-        draft = Path(draft_path).read_text(encoding="utf-8")
+        draft = _read_draft(draft_path)
+        if draft is None:
+            return 2
         _print(client.inject_draft(args.url or cfg.edit_url, draft))
         return 0
 
@@ -183,7 +194,9 @@ def main(argv: list[str] | None = None) -> int:
         }
         draft_path = args.draft_file or cfg.draft_file
         if draft_path:
-            draft = Path(draft_path).read_text(encoding="utf-8")
+            draft = _read_draft(draft_path)
+            if draft is None:
+                return 2
             report["inject"] = client.inject_draft(edit_url, draft)
         if args.confirm_submit:
             report["submit"] = client.submit()
