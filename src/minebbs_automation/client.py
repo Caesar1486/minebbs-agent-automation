@@ -31,6 +31,7 @@ READ_FORM_SCRIPT = """(() => ({
 INJECT_SCRIPT = """(() => {
   const el = document.querySelectorAll('.fr-element')[0];
   const ta = document.querySelector('textarea[name=description_html]');
+  if (!el || !ta) return JSON.stringify({ error: 'NO_EDITOR' });
   el.innerHTML = __HTML__;
   ta.value = __HTML__;
   el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -42,15 +43,17 @@ INJECT_SCRIPT = """(() => {
     ol: el.querySelectorAll('ol').length,
     pre: el.querySelectorAll('pre').length,
     same: el.innerHTML === ta.value,
-    title: document.querySelector('input[name=title]').value,
-    tag: document.querySelector('input[name=tag_line]').value,
-    price: (document.querySelector('input[name=mjrcp_price]') || {}).value
+    title: (document.querySelector('input[name=title]') || {}).value || '',
+    tag: (document.querySelector('input[name=tag_line]') || {}).value || '',
+    price: (document.querySelector('input[name=mjrcp_price]') || {}).value || ''
   });
 })()"""
 
 SUBMIT_SCRIPT = """(() => {
   const ta = document.querySelector('textarea[name=description_html]');
+  if (!ta) return 'NO_TEXTAREA';
   const form = ta.closest('form');
+  if (!form) return 'NO_FORM';
   const btn = Array.from(form.querySelectorAll('button[type=submit]'))
     .find((x) => (x.innerText || '').trim() === '提交');
   if (!btn) return 'NO_SUBMIT_BUTTON';

@@ -35,6 +35,15 @@ class AppConfig:
     def download_url(self) -> str:
         return f"{self.site_base}/resources/{self.resource_slug}/download"
 
+    def missing(self) -> list[str]:
+        """返回尚未填写的关键配置项；空列表表示配置完整。"""
+        missing: list[str] = []
+        if not self.site_base:
+            missing.append("site_base")
+        if not self.resource_slug:
+            missing.append("resource_slug")
+        return missing
+
 
 def _parse_simple_toml(text: str) -> dict[str, str]:
     """3.10 没有 tomllib 时的兜底解析，只支持本配置用到的 ``key = "value"`` 字符串。"""

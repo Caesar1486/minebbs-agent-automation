@@ -83,6 +83,14 @@ def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     cfg = load_config(args.config)
 
+    missing = cfg.missing()
+    if missing:
+        print(
+            "配置不完整：缺少 " + "、".join(missing) + "，请在 config.toml 填写后再跑。",
+            file=sys.stderr,
+        )
+        return 2
+
     # bu 由运行环境提供，延迟导入便于在非 Agent 环境做语法检查。
     import aha_browser_use as bu  # type: ignore
 
